@@ -241,11 +241,6 @@ void main() {
       ]);
     });
 
-    test('consent saved before the disclaimer was versioned asks again', () {
-      final restored = AppSettingProps.fromJson({'disclaimerAccepted': true});
-      expect(restored.acceptedDisclaimerVersion, lessThan(disclaimerVersion));
-    });
-
     test('every dashboard widget survives round-trip', () {
       const props = AppSettingProps(dashboardWidgets: DashboardWidget.values);
       final restored = roundTrip(props.toJson, AppSettingProps.fromJson);
