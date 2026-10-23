@@ -1697,9 +1697,14 @@ returns the JSON the script produced. Nothing about the script runs in Dart.
 - QuickJS is compiled from source for the target being built, which is what removed the prebuilt `quickjs-c-bridge`
   binaries: `flutter_js` shipped x64 Windows and desktop-only libraries, so Windows ARM64 could not start (#2361).
 - `rquickjs` carries pre-generated bindings for every target this project builds except the Android ones, so Android
-  builds enable its `bindgen` feature. That needs the NDK's own libclang and sysroot: `native_toolchain_rust` exports
-  the sysroot through `BINDGEN_EXTRA_CLANG_ARGS_<target>`, and `hook/build.dart` adds `LIBCLANG_PATH` from the NDK
-  toolchain Flutter hands the hook, because bindgen otherwise loads whatever libclang the host has, or none.
+  builds enable its `bindgen` feature. That needs libclang and the sysroot: `native_toolchain_rust` exports the sysroot
+  through `BINDGEN_EXTRA_CLANG_ARGS_<target>`, and `hook/build.dart` sets `LIBCLANG_PATH`, because bindgen otherwise
+  loads whatever libclang the host has, or none. An explicit non-empty `LIBCLANG_PATH` takes precedence and must name a
+  directory holding a libclang library; without it the hook searches the NDK's `lib` and `lib64` next to the compiler
+  Flutter passed, and fails when neither holds one. The Windows NDK ships no shared libclang, so an Android build there
+  has to provide an LLVM directory whose Clang major version matches the NDK's. Such a DLL reports no `InstalledDir`
+  and cannot locate its own builtin headers, so the hook asks the NDK compiler for `--print-resource-dir` and adds its
+  `include` to `C_INCLUDE_PATH`, keeping any value already there.
 - Evaluation is bounded: a 10-second interrupt deadline and a memory ceiling, because a script that never returns would
   otherwise hold the profile forever. `console` is installed before the script runs, since scripts written for other
   clients log as they work.
