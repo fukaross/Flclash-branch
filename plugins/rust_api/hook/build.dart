@@ -16,12 +16,30 @@ void main(List<String> args) async {
   });
 }
 
-// rquickjs runs bindgen on Android, which must load the NDK's libclang; Linux
-// NDKs before r26 keep it under lib64, later ones and every macOS NDK under lib.
 Map<String, String> _bindgenEnvironment(BuildInput input) {
   if (!input.config.buildCodeAssets ||
       input.config.code.targetOS != OS.android) {
     return const {};
+  }
+  final configured = Platform.environment['LIBCLANG_PATH']?.trim();
+  if (configured != null && configured.isNotEmpty) {
+    final directory = Directory(configured);
+    if (!_containsLibclang(directory)) {
+      throw StateError(
+        'LIBCLANG_PATH "$configured" holds no libclang library; point it at '
+        "the LLVM directory for the NDK's Clang version",
+      );
+    }
+    final environment = {'LIBCLANG_PATH': directory.absolute.path};
+    final compiler = input.config.code.cCompiler?.compiler;
+    if (compiler != null) {
+      final include = _clangIncludeDirectory(compiler).path;
+      final existing = Platform.environment['C_INCLUDE_PATH']?.trim();
+      environment['C_INCLUDE_PATH'] = existing == null || existing.isEmpty
+          ? include
+          : '$existing${Platform.isWindows ? ';' : ':'}$include';
+    }
+    return environment;
   }
   final compiler = input.config.code.cCompiler?.compiler;
   if (compiler == null) {
@@ -32,7 +50,7 @@ Map<String, String> _bindgenEnvironment(BuildInput input) {
     final directory = Directory(
       '${llvmRoot.path}${Platform.pathSeparator}$name',
     );
-    if (directory.existsSync() && directory.listSync().any(_isLibclang)) {
+    if (_containsLibclang(directory)) {
       return {'LIBCLANG_PATH': directory.path};
     }
   }
@@ -40,6 +58,41 @@ Map<String, String> _bindgenEnvironment(BuildInput input) {
     'No libclang under ${llvmRoot.path} (lib or lib64); the NDK Flutter '
     'passed cannot run bindgen for rquickjs',
   );
+}
+
+// Standalone libclang cannot locate builtin headers without its InstalledDir.
+Directory _clangIncludeDirectory(Uri compiler) {
+  final executable = File.fromUri(compiler).path;
+  final result = Process.runSync(
+    executable,
+    const ['--print-resource-dir'],
+    runInShell:
+        Platform.isWindows &&
+        (executable.toLowerCase().endsWith('.cmd') ||
+            executable.toLowerCase().endsWith('.bat')),
+  );
+  if (result.exitCode != 0) {
+    throw StateError(
+      '`$executable --print-resource-dir` failed with exit code '
+      '${result.exitCode}: ${result.stderr.toString().trim()}',
+    );
+  }
+  final resourceDir = result.stdout.toString().trim();
+  if (resourceDir.isEmpty) {
+    throw StateError('`$executable --print-resource-dir` printed no directory');
+  }
+  final include = Directory('$resourceDir${Platform.pathSeparator}include');
+  if (!include.existsSync()) {
+    throw StateError(
+      '`$executable --print-resource-dir` returned "$resourceDir", which holds '
+      'no include directory for the NDK Clang builtin headers',
+    );
+  }
+  return include;
+}
+
+bool _containsLibclang(Directory directory) {
+  return directory.existsSync() && directory.listSync().any(_isLibclang);
 }
 
 bool _isLibclang(FileSystemEntity entity) {
