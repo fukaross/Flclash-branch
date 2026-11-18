@@ -2,7 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 class DisclaimerView extends StatelessWidget {
   const DisclaimerView({super.key});
@@ -32,7 +32,7 @@ class DisclaimerView extends StatelessWidget {
     (title: l.disclaimerAcceptTitle, content: l.disclaimerAcceptContent),
   ];
 
-  static const _gutter = 16.0;
+  static const _mobileGutter = 16.0;
 
   ListView _buildBody({
     required EdgeInsets padding,
@@ -57,10 +57,10 @@ class DisclaimerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    return CommonScaffold(
+    return Scaffold(
       title: appLocalizations.disclaimer,
       body: _buildBody(
-        padding: const EdgeInsets.symmetric(horizontal: _gutter).copyWith(
+        padding: const EdgeInsets.symmetric(horizontal: _mobileGutter).copyWith(
           top: context.contentTopPadding,
           bottom: 32 + context.bottomInset,
         ),
