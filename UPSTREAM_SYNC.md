@@ -24,7 +24,9 @@ the private repository, because the upstream workflows only publish from the ups
   generated files and submodule sources, macOS and Linux tests without a platform guard, the Helper port read through
   the Rust library, and an upstream Windows-only probe count. Go wrapper `go vet` passes for the host, Linux and
   Android tags; the two `go test` failures are a Windows temp-file lock and a `SAFE_PATHS` path format, and `gofmt -l`
-  only lists files whose working-copy line endings are CRLF.
+  only lists files whose working-copy line endings are CRLF. `tool/hooks/test.sh` fails only in
+  `comment_density_test.sh` (13 checks): its fixture repositories inherit this host's `core.autocrlf` and keep
+  CRLF-converted leftovers. `tool/strip_check.sh` cannot run here because `rsync` is missing.
 - `changelog.json`: v0.9.2 lists f16c8a5 and c4916d0 under `omit`, because this fork's v0.9.2 tag was moved past them
   and `verify` would otherwise derive entries for a release that already shipped.
 - Release: <https://github.com/fukaross/Flclash-branch/releases/tag/v0.9.5-local.1>. Built on Windows, so it carries
