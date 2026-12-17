@@ -2574,8 +2574,9 @@ returns the JSON the script produced. Nothing about the script runs in Dart.
   through `BINDGEN_EXTRA_CLANG_ARGS_<target>`, and `hook/build.dart` sets `LIBCLANG_PATH`, because bindgen otherwise
   loads whatever libclang the host has, or none. An explicit non-empty `LIBCLANG_PATH` takes precedence and must name a
   directory holding a libclang library; without it the hook searches the NDK's `lib` and `lib64` next to the compiler
-  Flutter passed, and fails when neither holds one. The Windows NDK ships no shared libclang, so an Android build there
-  has to provide an LLVM directory whose Clang major version matches the NDK's. Such a DLL reports no `InstalledDir`
+  Flutter passed and fails when neither holds one, setting nothing when Flutter passes no compiler. The Windows NDK
+  ships no shared libclang, so an Android build there has to provide an LLVM directory whose Clang major version matches
+  the NDK's; the hook itself checks only that the directory holds a `libclang.*` library. Such a DLL reports no `InstalledDir`
   and cannot locate its own builtin headers, so the hook asks the NDK compiler for `--print-resource-dir` and adds its
   `include` to `C_INCLUDE_PATH`, keeping any value already there.
 - Evaluation is bounded: an interrupt deadline, a memory ceiling and an output limit, each sized by the profile handed
