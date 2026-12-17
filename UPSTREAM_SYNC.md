@@ -126,8 +126,8 @@ The public fork uses the same `.github/workflows/build.yaml` as upstream, with t
   fork lacked the upstream history tags; 536ffcd5 added the tag-fetch step. Run 50064626445 on 536ffcd5 passed Dart
   (including verify, the full test suite and coverage), Plugins, Rust, Android unit tests, Windows helper test and the
   Linux/Windows/macOS desktop debug builds. Rust core's first attempt failed one `shadow_tls_listeners_serve_concord_clients_past_a_real_handshake`
-  e2e test (`early eof`) after 173 passed and 1 failed, and that job was rerun. The tag-driven release build/upload
-  path has not run yet.
+  e2e test (`early eof`) after 173 passed and 1 failed; the job passed on rerun, so run 50064626445 is green on
+  attempt 2. The tag-driven release build/upload path has not run yet.
 
 ## Disk footprint
 
