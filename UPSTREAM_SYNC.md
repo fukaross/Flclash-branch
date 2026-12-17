@@ -1,14 +1,15 @@
 # Upstream sync log
 
-This checkout is a downstream build of FlClash kept at `fukaross/Flclash-branch`. `origin` is that fork,
-`upstream` is `chen08209/FlClash`. Each stable upstream release is merged here, then checked and packaged on this
-Windows host, then published on the fork. Upstream's workflows publish only from the upstream repository; this
-fork's release path is described under v0.9.6 below.
+This checkout is a downstream build of FlClash kept at the public `fukaross/Flclash-branch`. `origin` is that fork,
+`upstream` is `chen08209/FlClash`. Each stable upstream release is merged here, then checked and packaged, and
+published on the fork. Upstream's workflows publish only from the upstream repository; the fork's release path is
+described under v0.9.6 below. Fork commits use the GitHub noreply address; the pre-rewrite repository is kept
+privately as `fukaross/Flclash-branch-archive`.
 
 ## v0.9.6 (2026-12-17)
 
-- Upstream base: `upstream/main` at dc3f6201, the stable v0.9.6 release commit (2026-12-15), 22 commits past the
-  v0.9.5 tag 3a209900, which is the merge base with the previous sync.
+- Upstream base: `upstream/main` at dc3f6201, the stable v0.9.6 release commit (2026-12-15), 22 commits past
+  3a209900, the merge base with the previous sync (after the v0.9.5 release commit deba70d8).
 - Local merge: c61ad12c `chore(sync): merge upstream v0.9.6` on top of d1b3a1d8, the pre-merge tip kept as branch
   `backup/pre-v0.9.6-sync`. All fork commits were rewritten to author/committer
   `Mashiro <149389833+fukaross@users.noreply.github.com>` before publishing; their trees, messages and dates are
@@ -102,9 +103,9 @@ fork's release path is described under v0.9.6 below.
   release commit. A verified backup of every modified working-tree file made before that restore is kept in the
   ignored `.dart_tool/backup-pre-v0.9.6-commit-20261217-172207/` directory.
 
-### Fork release workflow for the public switch
+### Fork release workflow
 
-`.github/workflows/build.yaml` now also serves this fork once the repository is public:
+The public fork uses the same `.github/workflows/build.yaml` as upstream, with these fork-only branches:
 
 - `version` accepts `vX.Y.Z-local.N` tags and passes the base `vX.Y.Z` to the packager and changelog renderer, so
   local artifacts keep upstream's names and `RELEASE_TAG` values. `IS_STABLE` treats only `-local.` tags as stable;
@@ -114,10 +115,19 @@ fork's release path is described under v0.9.6 below.
   artifacts, runs `package.dart check`, and creates a release with the changelog body.
 - Fork runs skip upstream-only publishing: the release template patch, Homebrew tap, F-Droid repo, Telegram post
   and superseded-prerelease pruning. No fork secrets are configured; when `KEYSTORE` is absent Android signing
-  falls back to the debug key and `.dev` application id. This workflow path was prepared for the switch and has not
-  been exercised yet; the v0.9.6-local.1 artifacts above came from the local host build.
+  falls back to the debug key and `.dev` application id.
+- The fork carries only its own release tags. The Dart check fetches the upstream stable tags v0.8.96 through v0.9.6
+  (except the fork's v0.9.2) from `chen08209/FlClash` before running `changelog.dart verify`.
+- The v0.9.6-local.1 artifacts above came from the local host build. Its tag was pushed while the repository was
+  private, so the tag-driven build/upload path has not yet run; the first online check runs are recorded below.
 - The fork cannot trigger upstream's build/upload because those are gated on `concord-net/FlClash`; its checks
   already check `!github.event.repository.private`.
+- Online checks: the first dispatch (run 50062742465 on f108b57a) failed at changelog verification because the public
+  fork lacked the upstream history tags; 536ffcd5 added the tag-fetch step. Run 50064626445 on 536ffcd5 passed Dart
+  (including verify, the full test suite and coverage), Plugins, Rust, Android unit tests, Windows helper test and the
+  Linux/Windows/macOS desktop debug builds. Rust core's first attempt failed one `shadow_tls_listeners_serve_concord_clients_past_a_real_handshake`
+  e2e test (`early eof`) after 173 passed and 1 failed, and that job was rerun. The tag-driven release build/upload
+  path has not run yet.
 
 ## Disk footprint
 
@@ -132,6 +142,8 @@ After publishing, the build outputs and scratch files were removed, bringing the
   `.dart_tool/build-user` (0.4 GB, holds the debug keystore) and `dist/release-v0.9.6` (0.2 GB).
 - A verified backup of the modified working-tree files made before restoring generated files stays in the ignored
   `.dart_tool/backup-pre-v0.9.6-commit-20261217-172207/` directory.
+- The release assets downloaded to recreate the public releases remain backed up in the ignored
+  `.dart_tool/release-backup/` directory (1.1 GB).
 
 ## Local changes kept on top of upstream
 
@@ -157,7 +169,6 @@ After publishing, the build outputs and scratch files were removed, bringing the
    and inspect `dart tool/package.dart check` output for the expected platform gaps.
 5. Commit the tracked docs/version changes, tag `vX.Y.Z-local.N`, push `main` and the tag to `origin`, and create
    the release with `gh release create --notes-file <rendered release notes>`.
-6. Once the fork is public, a pushed `vX.Y.Z-local.N` tag is intended to build and publish through the fork's copy of
-   `build.yaml`; verify the first CI-built release before relying on it. Locally, remove `build/`, both Rust target
-   directories and intermediate `dist` folders after the release is up, keeping `.dart_tool` caches and
-   `dist/release-vX.Y.Z`.
+6. On the public fork, a pushed `vX.Y.Z-local.N` tag runs the checks and packages through `build.yaml`; verify the
+   first CI-built release before relying on it. Locally, remove `build/`, both Rust target directories and
+   intermediate `dist` folders after the release is up, keeping `.dart_tool` caches and `dist/release-vX.Y.Z`.
